@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block titulo %}Informe Incidencias{% endblock %}
+
+{% block contenido %}
+
+<h2>Filtros</h2>
+<div class="filtros">
+    <form method="get" action="/informe">
+        <label>
+            Categoria:
+            <select name="categoria">
+                <option value="" {% if not categoria %}selected{% endif %}>(Todas)</option>
+                <option value="red" {% if categoria=="red" %}selected{% endif %}>Red</option>
+                <option value="hardware" {% if categoria=="hardware" %}selected{% endif %}>Hardware</option>
+                <option value="software" {% if categoria=="software" %}selected{% endif %}>Software</option>
+            </select>
+        </label>
+
+        <label>
+            Gravedad minima:
+            <input type="number" name="min_gravedad" min="1" max="5" value="{{ min_gravedad }}" />
+        </label>
+
+        <button type="submit">Aplicar filtros</button>
+    </form>
+</div>
+
+<h2>Resumen</h2>
+<div class="summary-cards">
+    <div class="card">
+        <h3>Total Incidencias</h3>
+        <p>{{ resumen.total }}</p>
+    </div>
+    <div class="card">
+        <h3>Resueltas</h3>
+        <p>{{ resumen.resueltas }}</p>
+    </div>
+    <div class="card">
+        <h3>% Resueltas</h3>
+        <p>{{ resumen.porcentaje_resueltas }}%</p>
+    </div>
+</div>
+
+<h2>Detalle de Incidencias</h2>
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Descripcion</th>
+            <th>Categoria</th>
+            <th>Gravedad</th>
+            <th>Estado</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for incidencia in incidencias %}
+        <tr>
+            <td>{{ incidencia.id }}</td>
+            <td>{{ incidencia.descripcion }}</td>
+            <td>{{ incidencia.categoria }}</td>
+            <td class="{% if incidencia.gravedad >= 4 %}high-severity{% endif %}">
+                {{ incidencia.gravedad }}
+            </td>
+            <td>{{ incidencia.estado }}</td>
+        </tr>
+        {% endfor %}
+        {% if incidencias|length == 0 %}
+        <tr>
+            <td colspan="5">No hay incidencias que cumplan los filtros.</td>
+        </tr>
+        {% endif %}
+    </tbody>
+</table>
+
+<div class="charts-container">
+    <div class="chart-box">
+        <h2>Incidencias por Categoria</h2>
+        <canvas id="graficoCategoria"></canvas>
+    </div>
+    <div class="chart-box">
+        <h2>Estado de Incidencias</h2>
+        <canvas id="graficoEstado"></canvas>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Grafico 1: Categoria
+    const ctxCategoria = document.getElementById("graficoCategoria").getContext("2d");
+    new Chart(ctxCategoria, {
+        type: "bar",
+        data: {
+            labels: {{ labels_categorias | tojson }},
+        datasets: [
+        {
+            label: "Numero de incidencias",
+            data: {{ values_categorias | tojson }},
+        backgroundColor: ["#e74c3c", "#3498db", "#2ecc71"],
+        },
+    ],
+    },
+        options: {
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    stepSize: 1
+                }
+            }
+        }
+    }
+  });
+
+    // Grafico 2: Estado
+    const ctxEstado = document.getElementById("graficoEstado").getContext("2d");
+    new Chart(ctxEstado, {
+        type: "pie",
+        data: {
+            labels: {{ labels_estados | tojson }},
+        datasets: [
+        {
+            data: {{ values_estados | tojson }},
+        backgroundColor: ["#f1c40f", "#27ae60"],
+        },
+    ],
+    },
+  });
+</script>
+
+{% endblock %}
